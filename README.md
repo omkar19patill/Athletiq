@@ -45,7 +45,3 @@ Supported sports: football, cricket, badminton, basketball, tennis, volleyball a
 | Frontend | React 18, Vite 5, Tailwind CSS, React Router 6, Axios, React Query, Recharts, Framer Motion, jsPDF |
 | Backend | Java 17, Spring Boot 3.3, Spring Web, Spring Data JPA, Spring Security, JWT (jjwt), Bean Validation, springdoc (Swagger UI), Lombok, Maven |
 | Database | MySQL 8 |
-
-## License
-
-No license has been chosen yet. Add a `LICENSE` file before sharing the code for others to reuse.

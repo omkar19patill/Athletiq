@@ -16,13 +16,16 @@ export const CustomerDashboard = () => {
   const [totalPages, setTotalPages] = useState(0);
   const [cancellingId, setCancellingId] = useState(null);
 
-  useEffect(() => {
+  const fetchStats = () => {
     dashboardService.getCustomerStats()
       .then((res) => {
         if (res.success) setStats(res.data);
       })
       .catch(() => {});
+  };
 
+  useEffect(() => {
+    fetchStats();
     fetchBookings(0);
   }, []);
 
@@ -46,6 +49,7 @@ export const CustomerDashboard = () => {
     try {
       await bookingService.cancel(bookingId, { cancellationReason: 'Cancelled from player dashboard' });
       fetchBookings(page);
+      fetchStats();
     } catch (err) {
       alert(err.message || 'Failed to cancel booking');
     } finally {

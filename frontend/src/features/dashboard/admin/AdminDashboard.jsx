@@ -58,7 +58,7 @@ export const AdminDashboard = () => {
     } catch (err) {
       setActionMessage({
         type: 'error',
-        text: err?.response?.data?.message || 'Failed to accept booking.'
+        text: err.message || 'Failed to accept booking.'
       });
     } finally {
       setActionLoading(null);
@@ -82,7 +82,7 @@ export const AdminDashboard = () => {
     } catch (err) {
       setActionMessage({
         type: 'error',
-        text: err?.response?.data?.message || 'Failed to decline booking.'
+        text: err.message || 'Failed to decline booking.'
       });
     } finally {
       setActionLoading(null);

@@ -40,9 +40,6 @@ export const Footer = () => {
             <Link to="/venues" className="btn-primary">
               Explore Venues <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link to="/register?role=ADMIN" className="btn-secondary">
-              List Your Venue
-            </Link>
           </div>
         </div>
 

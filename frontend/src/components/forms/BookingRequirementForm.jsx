@@ -4,6 +4,12 @@ import { bookingService } from '../../services/apiServices';
 import { StripePaymentModal } from '../../features/booking/StripePaymentModal';
 import { X, CheckCircle2, AlertCircle, ClipboardList, Shield } from 'lucide-react';
 
+// Same rule as the backend: hourly price x slot length
+const slotPrice = (pricePerHour, startTime, endTime) => {
+  const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  return Number(((pricePerHour * (minutes(endTime) - minutes(startTime))) / 60).toFixed(2));
+};
+
 export const BookingRequirementForm = ({ slot, court, venue, onClose }) => {
   const navigate = useNavigate();
 
@@ -223,7 +229,7 @@ export const BookingRequirementForm = ({ slot, court, venue, onClose }) => {
           <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
             <div>
               <span className="text-[11px] text-slate-400 block font-medium">Court Booking Fee</span>
-              <span className="text-xl font-bold font-display text-white">₹{court.pricePerHour}</span>
+              <span className="text-xl font-bold font-display text-white">₹{slotPrice(court.pricePerHour, slot.startTime, slot.endTime)}</span>
             </div>
 
             <div className="flex gap-2.5">

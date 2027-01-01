@@ -24,19 +24,12 @@ if (-not $env:DB_PASSWORD -or $env:DB_PASSWORD -eq "your_mysql_password_here") {
 }
 
 if (-not $env:JWT_SECRET) {
-    $env:JWT_SECRET = "4b8f9e2a1d7c6b5a3e0f9c8b7a6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d"
+    Write-Error "JWT_SECRET is not set. Copy .env.example to .env and fill it in."
+    exit 1
 }
 
 if (-not $env:SPRING_PROFILES_ACTIVE) {
     $env:SPRING_PROFILES_ACTIVE = "dev"
-}
-
-if (-not $env:DEMO_ADMIN_PASSWORD) {
-    $env:DEMO_ADMIN_PASSWORD = "Admin@12345"
-}
-
-if (-not $env:DEMO_CUSTOMER_PASSWORD) {
-    $env:DEMO_CUSTOMER_PASSWORD = "Customer@12345"
 }
 
 Write-Host "Starting Athletiq Backend on http://localhost:8080..." -ForegroundColor Green

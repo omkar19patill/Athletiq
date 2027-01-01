@@ -46,12 +46,7 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (venueRepository.count() < 10) {
-            log.info("Seeding comprehensive multi-city venue network with authentic PIN codes...");
-            seedAdditionalVenues();
-        }
-
-        ensureAthletiqUsersExist();
+        renameLegacyDemoUsers();
 
         if (userRepository.count() > 0) {
             log.info("Database users already seeded. Skipping initial user generation.");
@@ -242,60 +237,30 @@ public class DataSeeder implements CommandLineRunner {
                 .build();
         bookingRepository.save(sampleBooking);
 
+        // 8. Add the wider multi-city venue network
+        seedAdditionalVenues();
+
         log.info("Data seeding complete. Demo accounts: admin@athletiq.com, customer@athletiq.com (passwords are not logged).");
     }
 
-    private void ensureAthletiqUsersExist() {
-        userRepository.findByEmail("admin@athletiq.com").ifPresentOrElse(
-                u -> {},
-                () -> userRepository.findByEmail("admin@sportsphere.com").ifPresentOrElse(
-                        oldAdmin -> {
-                            oldAdmin.setEmail("admin@athletiq.com");
-                            oldAdmin.setFirstName("Athletiq");
-                            userRepository.save(oldAdmin);
-                            log.info("Migrated admin@sportsphere.com to admin@athletiq.com");
-                        },
-                        () -> {
-                            if (isUsable(demoAdminPassword)) {
-                                User a = User.builder()
-                                        .firstName("Athletiq")
-                                        .lastName("Admin")
-                                        .email("admin@athletiq.com")
-                                        .password(passwordEncoder.encode(demoAdminPassword))
-                                        .phone("9876543210")
-                                        .role(Role.ADMIN)
-                                        .build();
-                                userRepository.save(a);
-                                log.info("Created default admin@athletiq.com user");
-                            }
-                        }
-                )
-        );
+    /** Renames old demo accounts only; never creates users in a database that already has some. */
+    private void renameLegacyDemoUsers() {
+        renameUser("admin@sportsphere.com", "admin@athletiq.com");
+        renameUser("customer@sportsphere.com", "customer@athletiq.com");
+    }
 
-        userRepository.findByEmail("customer@athletiq.com").ifPresentOrElse(
-                u -> {},
-                () -> userRepository.findByEmail("customer@sportsphere.com").ifPresentOrElse(
-                        oldCustomer -> {
-                            oldCustomer.setEmail("customer@athletiq.com");
-                            userRepository.save(oldCustomer);
-                            log.info("Migrated customer@sportsphere.com to customer@athletiq.com");
-                        },
-                        () -> {
-                            if (isUsable(demoCustomerPassword)) {
-                                User c = User.builder()
-                                        .firstName("Rahul")
-                                        .lastName("Sharma")
-                                        .email("customer@athletiq.com")
-                                        .password(passwordEncoder.encode(demoCustomerPassword))
-                                        .phone("9123456789")
-                                        .role(Role.CUSTOMER)
-                                        .build();
-                                userRepository.save(c);
-                                log.info("Created default customer@athletiq.com user");
-                            }
-                        }
-                )
-        );
+    private void renameUser(String oldEmail, String newEmail) {
+        if (userRepository.findByEmail(newEmail).isPresent()) {
+            return;
+        }
+        userRepository.findByEmail(oldEmail).ifPresent(user -> {
+            user.setEmail(newEmail);
+            if (user.getRole() == Role.ADMIN) {
+                user.setFirstName("Athletiq");
+            }
+            userRepository.save(user);
+            log.info("Migrated {} to {}", oldEmail, newEmail);
+        });
     }
 
     private void seedAdditionalVenues() {

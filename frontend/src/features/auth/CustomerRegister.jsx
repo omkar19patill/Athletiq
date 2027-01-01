@@ -1,14 +1,10 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Mail, Phone, Lock, ArrowRight } from 'lucide-react';
 import { AuthShell, AuthError, authLabel, authInput, authIconInput, authIcon } from '../../components/AuthShell';
 
 export const CustomerRegister = () => {
-  const [searchParams] = useSearchParams();
-  const defaultRole = searchParams.get('role') === 'ADMIN' ? 'ADMIN' : 'CUSTOMER';
-  const [selectedRole, setSelectedRole] = useState(defaultRole);
-
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -32,12 +28,8 @@ export const CustomerRegister = () => {
     setSubmitting(true);
 
     try {
-      const res = await register({ ...formData, role: selectedRole });
-      if (res.role === 'ADMIN' || selectedRole === 'ADMIN') {
-        navigate('/admin/dashboard');
-      } else {
-        navigate('/customer/dashboard');
-      }
+      await register(formData);
+      navigate('/customer/dashboard');
     } catch (err) {
       setError(err.message || 'Registration failed. Please try again.');
     } finally {
@@ -45,14 +37,12 @@ export const CustomerRegister = () => {
     }
   };
 
-  const isPartner = selectedRole === 'ADMIN';
-
   return (
     <AuthShell
-      accent={isPartner ? 'sky' : 'emerald'}
-      eyebrow={isPartner ? 'Venue partner' : 'New player'}
-      title={isPartner ? 'Register your venue' : 'Create your account'}
-      subtitle={isPartner ? 'List your arena and accept online slot bookings' : 'Book sports turfs and courts online'}
+      accent="emerald"
+      eyebrow="New player"
+      title="Create your account"
+      subtitle="Book sports turfs and courts online"
       footer={
         <p>
           Already have an account?{' '}
@@ -60,32 +50,6 @@ export const CustomerRegister = () => {
         </p>
       }
     >
-      {/* Account type */}
-      <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-white/10 bg-white/[0.03] p-1" role="radiogroup" aria-label="Account type">
-        <button
-          type="button"
-          role="radio"
-          aria-checked={!isPartner}
-          onClick={() => setSelectedRole('CUSTOMER')}
-          className={`rounded-lg py-2 text-xs font-semibold transition-all ${
-            !isPartner ? 'bg-[#00FF87] text-[#04140B] shadow-sm' : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          Customer / Player
-        </button>
-        <button
-          type="button"
-          role="radio"
-          aria-checked={isPartner}
-          onClick={() => setSelectedRole('ADMIN')}
-          className={`rounded-lg py-2 text-xs font-semibold transition-all ${
-            isPartner ? 'bg-sky-400 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
-          }`}
-        >
-          Venue Partner
-        </button>
-      </div>
-
       {error && <AuthError>{error}</AuthError>}
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -125,7 +89,7 @@ export const CustomerRegister = () => {
         </div>
 
         <button type="submit" disabled={submitting} className="btn-primary mt-2 w-full py-3">
-          {submitting ? 'Creating account…' : isPartner ? 'Register partner account' : 'Create account'}
+          {submitting ? 'Creating account…' : 'Create account'}
           <ArrowRight className="w-4 h-4" />
         </button>
       </form>

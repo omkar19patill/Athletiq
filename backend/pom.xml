@@ -21,7 +21,9 @@
     <properties>
         <java.version>17</java.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
-        <lombok.version>1.18.30</lombok.version>
+        <lombok.version>1.18.42</lombok.version>
+        <!-- Newer than Spring Boot's default so tests can run on Java 25 -->
+        <byte-buddy.version>1.17.8</byte-buddy.version>
         <jjwt.version>0.11.5</jjwt.version>
         <springdoc.version>2.3.0</springdoc.version>
     </properties>

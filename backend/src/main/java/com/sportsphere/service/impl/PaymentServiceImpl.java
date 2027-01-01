@@ -4,6 +4,7 @@ import com.sportsphere.dto.response.booking.BookingResponse;
 import com.sportsphere.dto.response.payment.StripePaymentIntentResponse;
 import com.sportsphere.entity.Booking;
 import com.sportsphere.entity.Slot;
+import com.sportsphere.entity.User;
 import com.sportsphere.entity.enums.BookingStatus;
 import com.sportsphere.entity.enums.PaymentStatus;
 import com.sportsphere.entity.enums.SlotStatus;
@@ -11,6 +12,7 @@ import com.sportsphere.exception.BusinessException;
 import com.sportsphere.exception.ResourceNotFoundException;
 import com.sportsphere.repository.BookingRepository;
 import com.sportsphere.repository.SlotRepository;
+import com.sportsphere.repository.UserRepository;
 import com.sportsphere.service.BookingService;
 import com.sportsphere.service.PaymentService;
 import com.stripe.Stripe;
@@ -21,7 +23,6 @@ import com.stripe.model.Refund;
 import com.stripe.net.Webhook;
 import com.stripe.param.PaymentIntentCreateParams;
 import com.stripe.param.RefundCreateParams;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     private final BookingRepository bookingRepository;
     private final SlotRepository slotRepository;
+    private final UserRepository userRepository;
 
     @Value("${application.stripe.secret-key:sk_test_mock_secret_key_athletiq}")
     private String stripeSecretKey;
@@ -130,6 +132,20 @@ public class PaymentServiceImpl implements PaymentService {
         Booking booking = bookingRepository.findByBookingNumber(bookingNumber)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", "bookingNumber", bookingNumber));
 
+        User user = BookingServiceImpl.findUser(userRepository, userEmail);
+        BookingServiceImpl.assertCanAccess(user, booking);
+
+        if (booking.getBookingStatus() == BookingStatus.CANCELLED) {
+            throw new BusinessException("Cannot confirm payment for a cancelled booking");
+        }
+        // Repeat calls are harmless (mock mode marks bookings PAID at creation)
+        if (booking.getPaymentStatus() == PaymentStatus.PAID) {
+            return BookingServiceImpl.toResponse(booking, stripePublishableKey);
+        }
+        if (booking.getPaymentStatus() != PaymentStatus.PENDING) {
+            throw new BusinessException("Cannot confirm a payment that is " + booking.getPaymentStatus());
+        }
+
         // Verify with Stripe if real API configured
         if (isRealStripeConfigured() && booking.getStripePaymentIntentId() != null && !booking.getStripePaymentIntentId().startsWith("pi_mock")) {
             try {
@@ -143,13 +159,7 @@ public class PaymentServiceImpl implements PaymentService {
             }
         }
 
-        // Payment succeeds; booking remains PENDING until the turf creator/owner accepts
-        if (booking.getBookingStatus() != BookingStatus.CANCELLED) {
-            // Keep existing bookingStatus (usually PENDING), do not prematurely auto-confirm
-            if (booking.getBookingStatus() == null) {
-                booking.setBookingStatus(BookingStatus.PENDING);
-            }
-        }
+        // bookingStatus stays PENDING until the venue owner accepts
         booking.setPaymentStatus(PaymentStatus.PAID);
         booking = bookingRepository.save(booking);
 
@@ -184,41 +194,34 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
 
-    private final ObjectMapper objectMapper;
-
     @Override
     @Transactional
     public void handleWebhook(String payload, String sigHeader) {
         if (payload == null || payload.isBlank()) return;
 
-        try {
-            String eventType;
-            String bookingNumber = null;
+        // Never trust an unsigned webhook: without a real signing secret, reject everything
+        if (stripeWebhookSecret == null || stripeWebhookSecret.isBlank() || stripeWebhookSecret.contains("mock")) {
+            throw new BusinessException("Stripe webhook is not configured");
+        }
 
-            if (isRealStripeConfigured() && stripeWebhookSecret != null && !stripeWebhookSecret.contains("mock")) {
-                Event event = Webhook.constructEvent(payload, sigHeader, stripeWebhookSecret);
-                eventType = event.getType();
-                var dataObj = event.getDataObjectDeserializer().getObject().orElse(null);
-                if (dataObj instanceof PaymentIntent intent && intent.getMetadata() != null) {
-                    bookingNumber = intent.getMetadata().get("bookingNumber");
-                }
-            } else {
-                var jsonNode = objectMapper.readTree(payload);
-                eventType = jsonNode.path("type").asText();
-                var metaNode = jsonNode.path("data").path("object").path("metadata");
-                if (metaNode.has("bookingNumber")) {
-                    bookingNumber = metaNode.path("bookingNumber").asText();
-                }
+        try {
+            String bookingNumber = null;
+            Event event = Webhook.constructEvent(payload, sigHeader, stripeWebhookSecret);
+            String eventType = event.getType();
+            var dataObj = event.getDataObjectDeserializer().getObject().orElse(null);
+            if (dataObj instanceof PaymentIntent intent && intent.getMetadata() != null) {
+                bookingNumber = intent.getMetadata().get("bookingNumber");
             }
 
             if ("payment_intent.succeeded".equals(eventType) && bookingNumber != null) {
                 final String bNum = bookingNumber;
-                bookingRepository.findByBookingNumber(bNum).ifPresent(b -> {
-                    b.setBookingStatus(BookingStatus.CONFIRMED);
-                    b.setPaymentStatus(PaymentStatus.PAID);
-                    bookingRepository.save(b);
-                    log.info("Webhook updated booking #{} to CONFIRMED / PAID.", bNum);
-                });
+                bookingRepository.findByBookingNumber(bNum)
+                        .filter(b -> b.getBookingStatus() != BookingStatus.CANCELLED)
+                        .ifPresent(b -> {
+                            b.setPaymentStatus(PaymentStatus.PAID);
+                            bookingRepository.save(b);
+                            log.info("Webhook marked booking #{} as PAID.", bNum);
+                        });
             } else if ("payment_intent.payment_failed".equals(eventType) && bookingNumber != null) {
                 final String bNum = bookingNumber;
                 bookingRepository.findByBookingNumber(bNum).ifPresent(b -> {

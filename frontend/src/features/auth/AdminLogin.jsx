@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { Mail, Lock, ArrowRight } from 'lucide-react';
 import { AuthShell, AuthError, authLabel, authIconInput, authIcon } from '../../components/AuthShell';
@@ -39,10 +39,7 @@ export const AdminLogin = () => {
       title="Partner sign in"
       subtitle="For venue owners and court operators"
       footer={
-        <p>
-          Need a venue partner account?{' '}
-          <Link to="/register?role=ADMIN" className="font-semibold text-sky-300 hover:underline">Register venue</Link>
-        </p>
+        <p>Venue partner accounts are set up by the ATHLETIQ team.</p>
       }
     >
       {error && <AuthError>{error}</AuthError>}

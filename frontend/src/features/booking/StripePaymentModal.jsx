@@ -124,6 +124,16 @@ export const StripePaymentModal = ({ booking, court, venue, slot, onClose }) => 
             </div>
           )}
 
+          {isMock && (
+            <div role="note" className="flex items-start gap-2 rounded-xl border border-amber-400/50 bg-amber-400/15 p-3.5 text-sm text-amber-200">
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+              <span>
+                <strong className="block text-amber-100">Demo payment - do not enter a real card</strong>
+                No money is charged. Use the "Auto-fill Test Card" button below.
+              </span>
+            </div>
+          )}
+
           {/* Test Card Quick Fill Button */}
           <div className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] p-2.5 text-xs">
             <span className="text-slate-400">Testing payments?</span>

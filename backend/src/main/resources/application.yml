@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   application:
@@ -32,7 +32,7 @@ application:
     refresh-token-expiration: 604800000
 
   cors:
-    allowed-origins: http://localhost:5173
+    allowed-origins: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
 
   stripe:
     secret-key: ${STRIPE_SECRET_KEY:sk_test_mock_secret_key_athletiq}
